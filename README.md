@@ -16,12 +16,7 @@ Une application web interactive pour réviser les questions de vérification du 
 - `Espace` : Révéler la réponse.
 - `S` : Mélanger les questions.
 
-## Installation
+## Utilisation
 
-1. Déposez les fichiers `index.html` et `questions_permis_conduite.csv` à la racine de votre dépôt.
-2. Activez **GitHub Pages** dans les paramètres de votre dépôt (`Settings > Pages`).
-3. Accédez à l'URL fournie par GitHub pour utiliser le quiz.
-
-## Personnalisation
-
-Vous pouvez modifier ou ajouter des questions en éditant le fichier `questions_permis_conduite.csv`. Assurez-vous de respecter le format CSV (colonnes : Numéro, Catégorie, Question, Réponse).
+Pour utiliser le quiz, rendez-vous directement sur :
+**[antonio-faure.github.io/quiz-permis-conduite](https://antonio-faure.github.io/quiz-permis-conduite)**
