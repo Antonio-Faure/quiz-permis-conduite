@@ -38,22 +38,22 @@
 
   /* LIGHT theme */
   html[data-theme="light"]:not([data-force-chrome]) {
-    --bg:        #f5f0eb;
+    --bg:        #f8fafc;
     --bg-card:   #ffffff;
-    --bg-hover:  #f9f5f1;
-    --border:    #e0d8d0;
-    --text:      #1a1410;
-    --text-muted:#7a6e65;
-    --accent:    #c0392b;
-    --accent-dim:#992d22;
-    --tag-vi:    #dde8f5;
-    --tag-ve:    #e8f5dd;
-    --tag-qser:  #f5eedb;
-    --tag-sec:   #f5dddd;
-    --reveal-bg: #faf7f4;
-    --badge-bg:  #ede9e4;
-    --progress-track: #e0d8d0;
-    --shadow:    0 4px 24px rgba(0,0,0,0.08);
+    --bg-hover:  #f1f5f9;
+    --border:    #e2e8f0;
+    --text:      #0f172a;
+    --text-muted:#64748b;
+    --accent:    #0d9488;
+    --accent-dim:#0f766e;
+    --tag-vi:    #dbeafe;
+    --tag-ve:    #dcfce7;
+    --tag-qser:  #fef9c3;
+    --tag-sec:   #fce4ec;
+    --reveal-bg: #f8fafc;
+    --badge-bg:  #f1f5f9;
+    --progress-track: #e2e8f0;
+    --shadow:    0 4px 24px rgba(0,0,0,0.06);
     --glow:      none;
   }
 
@@ -472,19 +472,30 @@
     color: var(--text);
   }
 
-  /* ── CHROME BADGE ── */
-  .chrome-badge {
-    display: none;
-    font-size: 0.68rem;
-    padding: 0.2rem 0.6rem;
+  /* ── CSV FALLBACK ── */
+  .csv-fallback {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .upload-btn {
+    display: inline-block;
     background: var(--accent);
     color: white;
-    border-radius: 99px;
+    padding: 15px 40px;
+    border-radius: 12px;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 1.1rem;
   }
-  html[data-force-chrome] .chrome-badge { display: inline-block; }
+  .upload-btn:hover {
+    background: var(--accent-dim);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(13,148,136,0.3);
+  }
 
   /* ── RESPONSIVE ── */
   @media (max-width: 560px) {
@@ -508,7 +519,6 @@
     <p class="header-sub">Banque officielle — 300 questions · DSR/BRPCE</p>
   </div>
   <div class="header-controls">
-    <span class="chrome-badge">🎨 Chrome</span>
     <label class="theme-toggle" id="themeToggle" title="Basculer clair/nuit">
       <span class="theme-toggle-label" id="themeLabel">Nuit</span>
       <div class="toggle-track" id="toggleTrack">
@@ -544,6 +554,10 @@
 
 <!-- MAIN -->
 <main class="main">
+  <div class="csv-fallback" id="csvFallback" style="display: none;">
+    <label for="csvFile" class="upload-btn">📁 Charger le fichier CSV</label>
+    <input type="file" id="csvFile" accept=".csv" style="display: none;" />
+  </div>
   <div id="quizContainer">
     <div class="loading">
       <div class="loading-spinner"></div>
@@ -565,7 +579,6 @@ const isChrome = /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigat
 if (isChrome) {
   document.documentElement.setAttribute('data-force-chrome', '');
 } else {
-  // Init theme from localStorage
   const saved = localStorage.getItem('quiz-theme') || 'light';
   document.documentElement.setAttribute('data-theme', saved);
   updateToggleUI(saved);
@@ -592,6 +605,26 @@ document.getElementById('themeToggle').addEventListener('click', () => {
   localStorage.setItem('quiz-theme', next);
   updateToggleUI(next);
 });
+
+// ── CSV UPLOAD (manuel) ──
+document.getElementById('csvFile').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    loadCSV(event.target.result);
+    document.getElementById('csvFallback').style.display = 'none';
+  };
+  reader.readAsText(file);
+});
+
+function loadCSV(text) {
+  allQuestions = parseCSV(text);
+  filtered = [...allQuestions];
+  document.getElementById('statTotal').textContent = allQuestions.length;
+  document.getElementById('statFiltered').textContent = filtered.length;
+  renderCard();
+}
 
 // ── DATA & STATE ──
 let allQuestions = [];
@@ -781,27 +814,18 @@ document.addEventListener('keydown', e => {
 });
 
 // ── LOAD CSV ──
-async function loadQuestions() {
-  try {
-    const resp = await fetch('./questions_permis_conduite.csv');
-    if (!resp.ok) throw new Error('CSV introuvable');
-    const text = await resp.text();
-    allQuestions = parseCSV(text);
-    filtered = [...allQuestions];
-
-    document.getElementById('statTotal').textContent = allQuestions.length;
-    document.getElementById('statFiltered').textContent = filtered.length;
-    renderCard();
-  } catch (err) {
-    document.getElementById('quizContainer').innerHTML = `
-      <div class="loading">
-        <p style="color:var(--accent)">⚠ Impossible de charger le fichier CSV.</p>
-        <p style="margin-top:0.5rem;font-size:0.85rem;color:var(--text-muted)">Assurez-vous que <code>questions_permis_conduite.csv</code> est dans le même dossier que ce fichier HTML.</p>
-      </div>`;
-  }
-}
-
-loadQuestions();
+fetch('./questions_permis_conduite.csv')
+  .then(response => {
+    if (!response.ok) throw new Error('Erreur ' + response.status);
+    return response.text();
+  })
+  .then(text => {
+    loadCSV(text);
+  })
+  .catch(() => {
+    document.getElementById('csvFallback').style.display = 'flex';
+    document.getElementById('quizContainer').innerHTML = '';
+  });
 </script>
 </body>
 </html>
