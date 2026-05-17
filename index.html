@@ -657,6 +657,15 @@ function shuffle(arr) {
   return a;
 }
 
+function groupQuestions(questions) {
+  const groups = {};
+  for (const q of questions) {
+    if (!groups[q.num]) groups[q.num] = [];
+    groups[q.num].push(q);
+  }
+  return Object.values(groups);
+}
+
 // ── RENDER CARD ──
 function renderCard() {
   const container = document.getElementById('quizContainer');
@@ -721,7 +730,9 @@ function navigate(dir) {
 }
 
 function shuffleQuestions() {
-  filtered = shuffle(filtered);
+  const groups = groupQuestions(filtered);
+  const shuffledGroups = shuffle(groups);
+  filtered = shuffledGroups.flat();
   currentIndex = 0;
   renderCard();
 }
